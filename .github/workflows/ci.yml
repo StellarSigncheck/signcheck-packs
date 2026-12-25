@@ -52,7 +52,7 @@ jobs:
               TARGETS+=("$p")
             fi
           done
-          if [ "${#TARGETS[@]}" -gt 0 ] && grep -rn '—' "${TARGETS[@]}" 2>/dev/null; then
+          if [ "${#TARGETS[@]}" -gt 0 ] && grep -rn $'\xe2\x80\x94' "${TARGETS[@]}" 2>/dev/null; then
             echo "EM_DASH_FOUND"
             exit 1
           fi
