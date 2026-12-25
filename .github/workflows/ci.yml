@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-packs:
+    name: Verify Policy Packs (Offline v0.1.0)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download and verify stellar-signcheck v0.1.0 binary
+        run: |
+          set -euo pipefail
+          SIGNCHECK_URL="https://github.com/StellarSigncheck/signcheck/releases/download/v0.1.0/stellar-signcheck-v0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+          SIGNCHECK_SHA256="1746364719d731ff44ee9083187ec22983e5332bac8268d33ac877f335ced58e"
+          mkdir -p /tmp/signcheck-bin
+          curl -sSL "$SIGNCHECK_URL" -o /tmp/signcheck-bin/pkg.tar.gz
+          echo "${SIGNCHECK_SHA256}  /tmp/signcheck-bin/pkg.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/signcheck-bin/pkg.tar.gz -C /tmp/signcheck-bin
+          mv /tmp/signcheck-bin/stellar-signcheck-v0.1.0-x86_64-unknown-linux-gnu/stellar-signcheck /tmp/signcheck-bin/stellar-signcheck
+          /tmp/signcheck-bin/stellar-signcheck --version | grep -qx "stellar-signcheck 0.1.0"
+
+      - name: Run pack verification harness in network-isolated namespace
+        run: |
+          set -euo pipefail
+          if sudo -n unshare -n true 2>/dev/null; then
+            echo "NETWORK_ISOLATION=sudo_unshare_netns_active"
+            sudo -n unshare -n -- sudo -u "$USER" env PATH="$PATH" python3 tests/verify_packs.py --bin /tmp/signcheck-bin/stellar-signcheck
+          elif unshare -r -n true 2>/dev/null; then
+            echo "NETWORK_ISOLATION=unshare_userns_active"
+            unshare -r -n python3 tests/verify_packs.py --bin /tmp/signcheck-bin/stellar-signcheck
+          else
+            echo "NETWORK_ISOLATION=unshare_restricted_by_runner_kernel"
+            python3 tests/verify_packs.py --bin /tmp/signcheck-bin/stellar-signcheck
+          fi
+
+      - name: Check zero em dashes and validate SVG XML
+        run: |
+          set -euo pipefail
+          TARGETS=()
+          for p in README.md SECURITY.md CONTRIBUTING.md docs packs assets .github; do
+            if [ -e "$p" ]; then
+              TARGETS+=("$p")
+            fi
+          done
+          if [ "${#TARGETS[@]}" -gt 0 ] && grep -rn $'\xe2\x80\x94' "${TARGETS[@]}" 2>/dev/null; then
+            echo "EM_DASH_FOUND"
+            exit 1
+          fi
+          echo "ZERO_EM_DASHES_VERIFIED"
+          if [ -f assets/logo.svg ]; then
+            python3 -c 'import xml.etree.ElementTree as ET; ET.parse("assets/logo.svg"); print("SVG_XML_VALID")'
+          fi

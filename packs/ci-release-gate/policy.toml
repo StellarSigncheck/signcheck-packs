@@ -1,0 +1,43 @@
+schema_version = "1"
+name = "ci-release-gate"
+description = "CI pre-signing workflow pack for contract release and operational pipelines."
+
+[rules.classic_account_merge]
+severity = "block"
+
+[rules.classic_set_options_signers]
+severity = "block"
+
+[rules.classic_set_options_flags]
+severity = "block"
+
+[rules.classic_change_trust]
+severity = "block"
+disallow_max_limit = true
+
+[rules.classic_clawback]
+severity = "block"
+
+[rules.classic_max_fee]
+severity = "block"
+max_fee_stroops = 5000000
+
+[rules.classic_time_bounds]
+severity = "block"
+require_time_bounds = true
+disallow_open_max_time = true
+max_validity_window_secs = 14400
+
+[rules.soroban_sub_invocations]
+severity = "block"
+max_depth = 6
+
+[rules.soroban_deployments]
+severity = "warn"
+
+[rules.cap84_muxed_contracts]
+severity = "warn"
+
+[rules.cap85_external_executables]
+severity = "block"
+on_indeterminate = "block"

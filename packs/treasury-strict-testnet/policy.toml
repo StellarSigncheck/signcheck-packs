@@ -1,0 +1,51 @@
+schema_version = "1"
+name = "treasury-strict-testnet"
+description = "Strict treasury signing baseline pinned to Stellar Testnet."
+expected_network = "testnet"
+expected_network_id = "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472"
+
+[rules.classic_account_merge]
+severity = "block"
+
+[rules.classic_set_options_signers]
+severity = "block"
+
+[rules.classic_set_options_flags]
+severity = "block"
+
+[rules.classic_change_trust]
+severity = "block"
+disallow_max_limit = true
+max_limit_stroops = 1000000000000
+
+[rules.classic_clawback]
+severity = "block"
+
+[rules.classic_max_fee]
+severity = "block"
+max_fee_stroops = 100000
+
+[rules.classic_time_bounds]
+severity = "block"
+require_time_bounds = true
+disallow_open_max_time = true
+max_validity_window_secs = 3600
+
+[rules.soroban_sub_invocations]
+severity = "block"
+max_depth = 2
+
+[rules.soroban_deployments]
+severity = "block"
+
+[rules.soroban_footprint_writes]
+severity = "block"
+disallow_contract_instance_writes = true
+disallow_contract_code_writes = true
+
+[rules.cap84_muxed_contracts]
+severity = "block"
+
+[rules.cap85_external_executables]
+severity = "block"
+on_indeterminate = "block"

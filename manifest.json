@@ -1,0 +1,57 @@
+{
+  "manifest_schema_version": "1",
+  "signcheck_min_version": "0.1.0",
+  "signcheck_tested_version": "0.1.0",
+  "packs": [
+    {
+      "id": "ci-release-gate",
+      "path": "packs/ci-release-gate/policy.toml",
+      "schema_version": "1",
+      "sha256": "617ec7d94a184f27799d6c8f65b07678a7590f026eed0b1b7d0fd5576ff5a329",
+      "expected_network": null,
+      "expected_network_id": null,
+      "rule_count": 11,
+      "summary": "CI pre-signing workflow pack for contract release and operational pipelines."
+    },
+    {
+      "id": "soroban-defi-standard",
+      "path": "packs/soroban-defi-standard/policy.toml",
+      "schema_version": "1",
+      "sha256": "30a661450add4107c92baada78d12de3462aef7ca59596a66c3daa35b4362b3f",
+      "expected_network": null,
+      "expected_network_id": null,
+      "rule_count": 12,
+      "summary": "Balanced DeFi and Soroban dApp pre-signing guardrails."
+    },
+    {
+      "id": "treasury-strict",
+      "path": "packs/treasury-strict/policy.toml",
+      "schema_version": "1",
+      "sha256": "731b2c7983ad9ae6b50b024b762c5bfa9725e7fc071d7ae416a2bb298115dc07",
+      "expected_network": null,
+      "expected_network_id": null,
+      "rule_count": 12,
+      "summary": "Network-agnostic strict baseline for high-value multisig and treasury signing."
+    },
+    {
+      "id": "treasury-strict-mainnet",
+      "path": "packs/treasury-strict-mainnet/policy.toml",
+      "schema_version": "1",
+      "sha256": "7f0d352690496e33285da00909a28970e98e4550def3ff625bc800ac0ad24e19",
+      "expected_network": "mainnet",
+      "expected_network_id": "7ac33997544e3175d266bd022439b22cdb16508c01163f26e5cb2a3e1045a979",
+      "rule_count": 13,
+      "summary": "Strict treasury signing baseline pinned to Stellar Public Mainnet."
+    },
+    {
+      "id": "treasury-strict-testnet",
+      "path": "packs/treasury-strict-testnet/policy.toml",
+      "schema_version": "1",
+      "sha256": "484a6e2c6451fb9088c507f6c1fdef71e98ccf9d97ff274b60ebcf058b8d170d",
+      "expected_network": "testnet",
+      "expected_network_id": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
+      "rule_count": 13,
+      "summary": "Strict treasury signing baseline pinned to Stellar Testnet."
+    }
+  ]
+}
