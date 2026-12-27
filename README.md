@@ -15,7 +15,7 @@
 
 ---
 
-## Curated Policy Packs (`signcheck v0.1.0`)
+## Curated Policy Packs (`signcheck v0.2.0`)
 
 | Pack ID | Network Pin | Rules | Intended Use |
 | :--- | :--- | ---: | :--- |
@@ -23,13 +23,14 @@
 | `treasury-strict-mainnet` | `mainnet` (`7ac33997...`) | 13 | Production Mainnet treasury signing gate |
 | `treasury-strict-testnet` | `testnet` (`cee0302d...`) | 13 | Testnet treasury signing gate |
 | `soroban-defi-standard` | None (network-agnostic) | 12 | Balanced DeFi and Soroban dApp guardrails |
+| `soroban-cap85-governed` | None (network-agnostic) | 12 | Governed CAP-85 allowlist baseline for opt-in `--rpc-url` resolution |
 | `ci-release-gate` | None (network-agnostic) | 11 | CI pre-signing workflow for contract releases |
 
-All pack SHA-256 hashes and rule counts are indexed in [`manifest.json`](manifest.json) and verified against the published `stellar-signcheck 0.1.0` binary.
+All pack SHA-256 hashes and rule counts are indexed in [`manifest.json`](manifest.json) and verified against the published `stellar-signcheck 0.2.0` binary.
 
 ## Quick Start
 
-Validate a pack with `stellar-signcheck 0.1.0`:
+Validate a pack with `stellar-signcheck 0.2.0`:
 
 ```bash
 stellar-signcheck policy validate packs/treasury-strict-mainnet/policy.toml --format json
@@ -45,7 +46,18 @@ stellar-signcheck check fixtures/clean_classic_bounded.xdr.b64 \
 # Verdict: PASS (exit 0)
 ```
 
-Run the full offline pack and fixture verification suite:
+Compare two transaction envelopes offline with `stellar-signcheck diff`:
+
+```bash
+stellar-signcheck diff \
+  fixtures/diff/soroban_args_left.xdr.b64 \
+  fixtures/diff/soroban_args_right.xdr.b64 \
+  --fail-on-escalation \
+  --format json
+# Exit 2 (highest_risk: CRITICAL)
+```
+
+Run the full offline pack, fixture, and `diff` regression suite:
 
 ```bash
 python3 tests/verify_packs.py --bin /path/to/stellar-signcheck
@@ -54,9 +66,9 @@ python3 tests/verify_packs.py --bin /path/to/stellar-signcheck
 
 ## Security & Threat Boundaries
 
-- All fixtures under `fixtures/` are 100% synthetic Protocol 30 XDR payloads. Never commit real secret keys (`S...`), seeds, or production credentials.
+- All fixtures under `fixtures/` and `fixtures/diff/` are 100% synthetic Protocol 30 XDR payloads. Never commit real secret keys (`S...`), seeds, or production credentials.
 - Network-pinned packs (`treasury-strict-mainnet`, `treasury-strict-testnet`) fail closed with exit code `3` if `--network` / `--network-passphrase` is omitted, and exit code `2` (`SC-POLICY-001`) if the wrong network is supplied.
-- Offline checks cannot resolve CAP-85 external executable Wasm hashes; all 5 packs fail closed on `SC-CAP85-001`.
+- Offline checks cannot resolve CAP-85 external executable Wasm hashes; all 6 packs fail closed on `SC-CAP85-001` when run offline. Replace the placeholder owner StrKey and Wasm hashes in `soroban-cap85-governed` before enforcing with `--rpc-url`.
 
 ## Documentation
 
