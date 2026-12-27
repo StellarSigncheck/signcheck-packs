@@ -17,17 +17,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Download and verify stellar-signcheck v0.1.0 binary
+      - name: Download and verify stellar-signcheck v0.2.0 binary
         run: |
           set -euo pipefail
-          SIGNCHECK_URL="https://github.com/StellarSigncheck/signcheck/releases/download/v0.1.0/stellar-signcheck-v0.1.0-x86_64-unknown-linux-gnu.tar.gz"
-          SIGNCHECK_SHA256="1746364719d731ff44ee9083187ec22983e5332bac8268d33ac877f335ced58e"
+          SIGNCHECK_URL="https://github.com/StellarSigncheck/signcheck/releases/download/v0.2.0/stellar-signcheck-v0.2.0-x86_64-unknown-linux-gnu.tar.gz"
+          SIGNCHECK_SHA256="903d9b67fb063e93120994e2ff0ac12ef233f1a63a368eba6854a5a56f748415"
           mkdir -p /tmp/signcheck-bin
           curl -sSL "$SIGNCHECK_URL" -o /tmp/signcheck-bin/pkg.tar.gz
           echo "${SIGNCHECK_SHA256}  /tmp/signcheck-bin/pkg.tar.gz" | sha256sum -c -
           tar -xzf /tmp/signcheck-bin/pkg.tar.gz -C /tmp/signcheck-bin
-          mv /tmp/signcheck-bin/stellar-signcheck-v0.1.0-x86_64-unknown-linux-gnu/stellar-signcheck /tmp/signcheck-bin/stellar-signcheck
-          /tmp/signcheck-bin/stellar-signcheck --version | grep -qx "stellar-signcheck 0.1.0"
+          mv /tmp/signcheck-bin/stellar-signcheck-v0.2.0-x86_64-unknown-linux-gnu/stellar-signcheck /tmp/signcheck-bin/stellar-signcheck
+          /tmp/signcheck-bin/stellar-signcheck --version | grep -qx "stellar-signcheck 0.2.0"
 
       - name: Run pack verification harness in network-isolated namespace
         run: |

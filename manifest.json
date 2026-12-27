@@ -1,7 +1,7 @@
 {
   "manifest_schema_version": "1",
-  "signcheck_min_version": "0.1.0",
-  "signcheck_tested_version": "0.1.0",
+  "signcheck_min_version": "0.2.0",
+  "signcheck_tested_version": "0.2.0",
   "packs": [
     {
       "id": "ci-release-gate",
@@ -12,6 +12,16 @@
       "expected_network_id": null,
       "rule_count": 11,
       "summary": "CI pre-signing workflow pack for contract release and operational pipelines."
+    },
+    {
+      "id": "soroban-cap85-governed",
+      "path": "packs/soroban-cap85-governed/policy.toml",
+      "schema_version": "1",
+      "sha256": "5d8a35fed09c0683fb4ae0690471555263f1337e560a7d885d583e39b73dc3b7",
+      "expected_network": null,
+      "expected_network_id": null,
+      "rule_count": 12,
+      "summary": "Governed CAP-85 allowlist baseline for opt-in RPC Wasm hash resolution."
     },
     {
       "id": "soroban-defi-standard",

@@ -1,0 +1,65 @@
+schema_version = "1"
+name = "soroban-cap85-governed"
+description = "Governed CAP-85 allowlist baseline for opt-in RPC Wasm hash resolution."
+
+# Replace the example allowed_owners, allowed_wasm_hashes, and blocked_wasm_hashes
+# below with your organization's verified production StrKeys and Wasm SHA-256 digests
+# before enforcing this pack with --rpc-url.
+
+[rules.classic_account_merge]
+severity = "block"
+
+[rules.classic_set_options_signers]
+severity = "block"
+
+[rules.classic_set_options_flags]
+severity = "warn"
+
+[rules.classic_change_trust]
+severity = "block"
+disallow_max_limit = true
+
+[rules.classic_clawback]
+severity = "block"
+
+[rules.classic_max_fee]
+severity = "block"
+max_fee_stroops = 1000000
+
+[rules.classic_time_bounds]
+severity = "block"
+require_time_bounds = true
+disallow_open_max_time = true
+max_validity_window_secs = 86400
+
+[rules.soroban_sub_invocations]
+severity = "block"
+max_depth = 4
+
+[rules.soroban_auth_expiration]
+severity = "block"
+on_indeterminate = "block"
+max_expiration_ledger = 10000000
+
+[rules.soroban_footprint_writes]
+severity = "block"
+disallow_contract_instance_writes = true
+disallow_contract_code_writes = true
+
+[rules.cap84_muxed_contracts]
+severity = "warn"
+
+[rules.cap85_external_executables]
+enabled = true
+severity = "block"
+on_indeterminate = "block"
+on_resolved = "allow"
+allowed_owners = [
+  "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+]
+allowed_wasm_hashes = [
+  "1111111111111111111111111111111111111111111111111111111111111111",
+]
+blocked_wasm_hashes = [
+  "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+]
