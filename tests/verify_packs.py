@@ -63,6 +63,57 @@ def assert_case(bin_path, repo_root, name, fixture_name, pack_id, expected_rc, e
     return out
 
 
+def assert_diff_case(bin_path, repo_root, name, left_rel, right_rel, expected_rc, expected_identical, expected_highest_risk, extra_args=None):
+    left = repo_root / "fixtures" / left_rel
+    right = repo_root / "fixtures" / right_rel
+    cmd = [bin_path, "diff", str(left), str(right), "--format", "json"]
+    if extra_args:
+        cmd.extend(extra_args)
+    rc, out, err = run_cmd(cmd)
+    assert rc == expected_rc, f"[{name}] expected rc={expected_rc}, got {rc}; stderr={err}; stdout={out}"
+    rep = json.loads(out)
+    summary = rep["summary"]
+    assert summary["identical"] is expected_identical, f"[{name}] expected identical={expected_identical}, got {summary['identical']}"
+    assert summary["highest_risk"] == expected_highest_risk, f"[{name}] expected highest_risk={expected_highest_risk}, got {summary['highest_risk']}"
+    print(f"OK diff: {name} (rc={rc}, identical={summary['identical']}, highest_risk={summary['highest_risk']})")
+
+
+def verify_diff_fixtures(bin_path: str, repo_root: pathlib.Path):
+    assert_diff_case(
+        bin_path,
+        repo_root,
+        "seq_shift (--ignore-sequence --fail-on-change)",
+        "diff/seq_shift_left.xdr.b64",
+        "diff/seq_shift_right.xdr.b64",
+        expected_rc=0,
+        expected_identical=True,
+        expected_highest_risk=None,
+        extra_args=["--ignore-sequence", "--fail-on-change"],
+    )
+    assert_diff_case(
+        bin_path,
+        repo_root,
+        "soroban_args (--fail-on-escalation)",
+        "diff/soroban_args_left.xdr.b64",
+        "diff/soroban_args_right.xdr.b64",
+        expected_rc=2,
+        expected_identical=False,
+        expected_highest_risk="CRITICAL",
+        extra_args=["--fail-on-escalation"],
+    )
+    assert_diff_case(
+        bin_path,
+        repo_root,
+        "create_wasm (--fail-on-escalation)",
+        "diff/create_wasm_left.xdr.b64",
+        "diff/create_wasm_right.xdr.b64",
+        expected_rc=2,
+        expected_identical=False,
+        expected_highest_risk="CRITICAL",
+        extra_args=["--fail-on-escalation"],
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin", required=True, help="Path to stellar-signcheck binary")
@@ -98,9 +149,11 @@ def main():
     assert_case(bin_path, repo_root, "nested_depth3 vs treasury-strict", "attack_soroban_nested_depth3.xdr.b64", "treasury-strict", 2, "BLOCK", ["SC-SOROBAN-001"])
     assert_case(bin_path, repo_root, "nested_depth3 vs soroban-defi-standard", "attack_soroban_nested_depth3.xdr.b64", "soroban-defi-standard", 0, "PASS")
 
-    # 5. CAP-85 + deploy: blocked across treasury-strict, soroban-defi-standard, and ci-release-gate
+    # 5. CAP-85 + deploy: blocked across treasury-strict, soroban-defi-standard, ci-release-gate, and soroban-cap85-governed
     assert_case(bin_path, repo_root, "deploy_cap85 vs treasury-strict", "attack_soroban_deploy_cap85.xdr.b64", "treasury-strict", 2, "BLOCK", ["SC-SOROBAN-004", "SC-CAP85-001"])
     assert_case(bin_path, repo_root, "deploy_cap85 vs ci-release-gate", "attack_soroban_deploy_cap85.xdr.b64", "ci-release-gate", 2, "BLOCK", ["SC-SOROBAN-004", "SC-CAP85-001"])
+    assert_case(bin_path, repo_root, "deploy_cap85 vs soroban-cap85-governed (offline fail-closed)", "attack_soroban_deploy_cap85.xdr.b64", "soroban-cap85-governed", 2, "BLOCK", ["SC-CAP85-001"])
+    assert_case(bin_path, repo_root, "clean_soroban vs soroban-cap85-governed", "clean_soroban_invoke.xdr.b64", "soroban-cap85-governed", 0, "PASS")
 
     # 6. CAP-84 W... muxed contract: blocked by treasury-strict; warn on soroban-defi-standard (0 normal, 2 with --fail-on-warn)
     assert_case(bin_path, repo_root, "cap84 vs treasury-strict", "attack_cap84_muxed.xdr.b64", "treasury-strict", 2, "BLOCK", ["SC-CAP84-001"])
@@ -128,6 +181,9 @@ def main():
         sarif = json.loads(sarif_out)
         assert sarif["version"] == "2.1.0"
         print(f"OK sarif ({label}): results={len(sarif['runs'][0]['results'])}")
+
+    # 9. Offline diff regression fixture pairs
+    verify_diff_fixtures(bin_path, repo_root)
 
     print("ALL_PACK_VERIFICATION_CHECKS_PASSED")
 
