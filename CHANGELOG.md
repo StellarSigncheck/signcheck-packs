@@ -2,6 +2,18 @@
 
 All notable changes to `StellarSigncheck/signcheck-packs` are documented in this file.
 
+## [0.3.0] - 2027-01-02
+
+### Added
+- `packs/soroban-upgrade-governed/policy.toml`: Protocol 30 Soroban governance pack configuring `[rules.soroban_resources]`, `[rules.soroban_state_lifecycle]`, `[rules.soroban_contract_wasm]`, `[rules.cap85_external_executables]`, and footprint/deployment controls.
+- `packs/classic-issuer-strict/policy.toml`: Strict Classic asset-issuer governance pack configuring `[rules.classic_issuer_controls]` alongside core Classic guardrails.
+- Synthetic Protocol 30 fixtures `fixtures/attack_soroban_ttl_restore.xdr.b64` and `fixtures/attack_classic_issuer_flags.xdr.b64`.
+- Extended `tests/verify_packs.py` to run `policy validate` and deterministic `policy explain` across all 8 packs, verify the 2 new Protocol 30 packs, and validate deterministic `diff --format sarif` (SARIF 2.1.0, `SC-DIFF-001..004`) across all diff fixture pairs.
+
+### Changed
+- Pinned CI verification binary to `stellar-signcheck v0.3.0` (`x86_64-unknown-linux-gnu` SHA-256 `65ce02782e17b902aeda809956621bfba2539a457ead2d9d26d8154804cbcf7a`).
+- Updated `manifest.json` (`signcheck_min_version` and `signcheck_tested_version` set to `0.3.0`) with all 8 packs and verified SHA-256 digests.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
