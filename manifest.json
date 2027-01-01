@@ -1,7 +1,7 @@
 {
   "manifest_schema_version": "1",
-  "signcheck_min_version": "0.2.0",
-  "signcheck_tested_version": "0.2.0",
+  "signcheck_min_version": "0.3.0",
+  "signcheck_tested_version": "0.3.0",
   "packs": [
     {
       "id": "ci-release-gate",
@@ -12,6 +12,16 @@
       "expected_network_id": null,
       "rule_count": 11,
       "summary": "CI pre-signing workflow pack for contract release and operational pipelines."
+    },
+    {
+      "id": "classic-issuer-strict",
+      "path": "packs/classic-issuer-strict/policy.toml",
+      "schema_version": "1",
+      "sha256": "8dc340878930d8ebe707b245cdcfa466c1373cb258ff1649054b0d04b7c9e006",
+      "expected_network": null,
+      "expected_network_id": null,
+      "rule_count": 7,
+      "summary": "Strict Classic asset-issuer governance baseline blocking clawbacks, trustline flag mutations, and revocable/clawback issuer flag activation."
     },
     {
       "id": "soroban-cap85-governed",
@@ -32,6 +42,16 @@
       "expected_network_id": null,
       "rule_count": 12,
       "summary": "Balanced DeFi and Soroban dApp pre-signing guardrails."
+    },
+    {
+      "id": "soroban-upgrade-governed",
+      "path": "packs/soroban-upgrade-governed/policy.toml",
+      "schema_version": "1",
+      "sha256": "ed0b935686cc64e3573f593531f4b6a907d4b327be26e0a854a6bbc502ae9706",
+      "expected_network": null,
+      "expected_network_id": null,
+      "rule_count": 9,
+      "summary": "Protocol 30 Soroban governance baseline for resource ceilings, TTL lifecycle, and opt-in RPC Wasm hash pinning."
     },
     {
       "id": "treasury-strict",
