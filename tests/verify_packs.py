@@ -24,6 +24,7 @@ def verify_manifest(bin_path: str, repo_root: pathlib.Path):
     )
     manifest_paths = sorted(entry["path"] for entry in manifest["packs"])
     assert disk_packs == manifest_paths, f"manifest mismatch: {disk_packs} != {manifest_paths}"
+    assert len(manifest["packs"]) == 8, f"expected 8 packs, found {len(manifest['packs'])}"
 
     for entry in manifest["packs"]:
         pack_path = repo_root / entry["path"]
@@ -37,7 +38,14 @@ def verify_manifest(bin_path: str, repo_root: pathlib.Path):
         assert data["expected_network"] == entry["expected_network"]
         assert data["expected_network_id"] == entry["expected_network_id"]
         assert data["configured_rule_count"] == entry["rule_count"]
-        print(f"OK policy validate: {entry['id']} (rules={entry['rule_count']}, sha256={entry['sha256'][:12]}...)")
+
+        rc_exp1, exp1, err_exp1 = run_cmd([bin_path, "policy", "explain", "--policy", str(pack_path), "--format", "json"])
+        assert rc_exp1 == 0, f"policy explain failed for {entry['id']}: {err_exp1}"
+        rc_exp2, exp2, _ = run_cmd([bin_path, "policy", "explain", "--policy", str(pack_path), "--format", "json"])
+        assert rc_exp2 == 0 and exp1 == exp2, f"policy explain non-deterministic for {entry['id']}"
+        exp_data = json.loads(exp1)
+        assert exp_data["policy_sha256"] == entry["sha256"]
+        print(f"OK policy validate+explain: {entry['id']} (rules={entry['rule_count']}, sha256={entry['sha256'][:12]}...)")
 
 
 def run_check(bin_path: str, fixture: pathlib.Path, policy: pathlib.Path, extra_args=None, fmt="json"):
@@ -76,6 +84,28 @@ def assert_diff_case(bin_path, repo_root, name, left_rel, right_rel, expected_rc
     assert summary["identical"] is expected_identical, f"[{name}] expected identical={expected_identical}, got {summary['identical']}"
     assert summary["highest_risk"] == expected_highest_risk, f"[{name}] expected highest_risk={expected_highest_risk}, got {summary['highest_risk']}"
     print(f"OK diff: {name} (rc={rc}, identical={summary['identical']}, highest_risk={summary['highest_risk']})")
+
+    # Validate SARIF 2.1.0 diff output and determinism
+    sarif_cmd = [bin_path, "diff", str(left), str(right), "--format", "sarif"]
+    if extra_args:
+        sarif_cmd.extend(extra_args)
+    rc_s1, s1, err_s1 = run_cmd(sarif_cmd)
+    assert rc_s1 == expected_rc, f"[{name} SARIF] expected rc={expected_rc}, got {rc_s1}: {err_s1}"
+    rc_s2, s2, _ = run_cmd(sarif_cmd)
+    assert rc_s2 == expected_rc and s1 == s2, f"[{name} SARIF] non-deterministic output"
+    sarif = json.loads(s1)
+    assert sarif["version"] == "2.1.0"
+    rule_ids = {r["id"] for r in sarif["runs"][0]["tool"]["driver"]["rules"]}
+    for expected_diff_rule in ("SC-DIFF-001", "SC-DIFF-002", "SC-DIFF-003", "SC-DIFF-004"):
+        assert expected_diff_rule in rule_ids, f"missing {expected_diff_rule} in SARIF driver rules"
+    results = sarif["runs"][0]["results"]
+    if expected_identical:
+        assert len(results) == 0, f"[{name} SARIF] expected 0 results for identical diff, got {len(results)}"
+    else:
+        assert len(results) > 0, f"[{name} SARIF] expected non-empty results for escalation diff"
+        if expected_highest_risk == "CRITICAL":
+            assert any(r["ruleId"] == "SC-DIFF-001" and r["level"] == "error" for r in results)
+    print(f"OK diff sarif: {name} (results={len(results)})")
 
 
 def verify_diff_fixtures(bin_path: str, repo_root: pathlib.Path):
@@ -182,7 +212,48 @@ def main():
         assert sarif["version"] == "2.1.0"
         print(f"OK sarif ({label}): results={len(sarif['runs'][0]['results'])}")
 
-    # 9. Offline diff regression fixture pairs
+    # 9. Protocol 30 packs: soroban-upgrade-governed & classic-issuer-strict
+    assert_case(
+        bin_path,
+        repo_root,
+        "soroban_ttl_restore vs soroban-upgrade-governed",
+        "attack_soroban_ttl_restore.xdr.b64",
+        "soroban-upgrade-governed",
+        2,
+        "BLOCK",
+        ["SC-SOROBAN-TTL-001", "SC-SOROBAN-TTL-003"],
+    )
+    assert_case(
+        bin_path,
+        repo_root,
+        "clean_soroban vs soroban-upgrade-governed (offline fail-closed WASM)",
+        "clean_soroban_invoke.xdr.b64",
+        "soroban-upgrade-governed",
+        2,
+        "BLOCK",
+        ["SC-SOROBAN-WASM-004"],
+    )
+    assert_case(
+        bin_path,
+        repo_root,
+        "classic_issuer_flags vs classic-issuer-strict",
+        "attack_classic_issuer_flags.xdr.b64",
+        "classic-issuer-strict",
+        2,
+        "BLOCK",
+        ["SC-CLASSIC-ISSUER-004"],
+    )
+    assert_case(
+        bin_path,
+        repo_root,
+        "clean_classic vs classic-issuer-strict",
+        "clean_classic_bounded.xdr.b64",
+        "classic-issuer-strict",
+        0,
+        "PASS",
+    )
+
+    # 10. Offline diff regression fixture pairs (JSON + SARIF 2.1.0)
     verify_diff_fixtures(bin_path, repo_root)
 
     print("ALL_PACK_VERIFICATION_CHECKS_PASSED")
