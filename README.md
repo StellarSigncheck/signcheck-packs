@@ -25,10 +25,12 @@
 | `soroban-defi-standard` | None (network-agnostic) | 12 | Balanced DeFi and Soroban dApp guardrails |
 | `soroban-cap85-governed` | None (network-agnostic) | 12 | Governed CAP-85 allowlist baseline for opt-in `--rpc-url` resolution |
 | `soroban-upgrade-governed` | None (network-agnostic) | 9 | Protocol 30 Soroban resource, TTL lifecycle, and opt-in RPC contract Wasm hash governance |
+| `soroban-upgrade-governed-mainnet` | `mainnet` (`7ac33997...`) | 10 | Mainnet-pinned Protocol 30 Soroban resource, TTL lifecycle, and opt-in RPC contract Wasm hash governance |
+| `soroban-upgrade-governed-testnet` | `testnet` (`cee0302d...`) | 10 | Testnet-pinned Protocol 30 Soroban resource, TTL lifecycle, and opt-in RPC contract Wasm hash governance |
 | `classic-issuer-strict` | None (network-agnostic) | 7 | Strict Classic asset-issuer clawback and flag governance |
 | `ci-release-gate` | None (network-agnostic) | 11 | CI pre-signing workflow for contract releases |
 
-All 8 pack SHA-256 hashes and rule counts are indexed in [`manifest.json`](manifest.json) and verified against the published `stellar-signcheck 0.3.0` binary.
+All 10 pack SHA-256 hashes and rule counts are indexed in [`manifest.json`](manifest.json) and verified against the published `stellar-signcheck 0.3.0` binary.
 
 ## Quick Start
 
@@ -70,7 +72,7 @@ python3 tests/verify_packs.py --bin /path/to/stellar-signcheck
 ## Security & Threat Boundaries
 
 - All fixtures under `fixtures/` and `fixtures/diff/` are 100% synthetic Protocol 30 XDR payloads. Never commit real secret keys (`S...`), seeds, or production credentials.
-- Network-pinned packs (`treasury-strict-mainnet`, `treasury-strict-testnet`) fail closed with exit code `3` if `--network` / `--network-passphrase` is omitted, and exit code `2` (`SC-POLICY-001`) if the wrong network is supplied.
+- Network-pinned packs (`treasury-strict-mainnet`, `treasury-strict-testnet`, `soroban-upgrade-governed-mainnet`, `soroban-upgrade-governed-testnet`) fail closed with exit code `3` if `--network` / `--network-passphrase` is omitted, and exit code `2` (`SC-POLICY-001`) if the wrong network is supplied.
 - Offline checks cannot resolve CAP-85 external executable Wasm hashes; all 6 packs fail closed on `SC-CAP85-001` when run offline. Replace the placeholder owner StrKey and Wasm hashes in `soroban-cap85-governed` before enforcing with `--rpc-url`.
 
 ## Documentation

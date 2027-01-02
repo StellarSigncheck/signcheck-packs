@@ -54,6 +54,26 @@
       "summary": "Protocol 30 Soroban governance baseline for resource ceilings, TTL lifecycle, and opt-in RPC Wasm hash pinning."
     },
     {
+      "id": "soroban-upgrade-governed-mainnet",
+      "path": "packs/soroban-upgrade-governed-mainnet/policy.toml",
+      "schema_version": "1",
+      "sha256": "a6b8bc8aebd6ce1921c5593d56b0d840afeff83d3fcd8052409bfe1c94e41335",
+      "expected_network": "mainnet",
+      "expected_network_id": "7ac33997544e3175d266bd022439b22cdb16508c01163f26e5cb2a3e1045a979",
+      "rule_count": 10,
+      "summary": "Protocol 30 Soroban governance baseline pinned to Stellar Public Mainnet."
+    },
+    {
+      "id": "soroban-upgrade-governed-testnet",
+      "path": "packs/soroban-upgrade-governed-testnet/policy.toml",
+      "schema_version": "1",
+      "sha256": "1e40681590bb39f4e0386b6574e1b22387fc4735c2153c2a4779ef9b75e259ec",
+      "expected_network": "testnet",
+      "expected_network_id": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
+      "rule_count": 10,
+      "summary": "Protocol 30 Soroban governance baseline pinned to Stellar Testnet."
+    },
+    {
       "id": "treasury-strict",
       "path": "packs/treasury-strict/policy.toml",
       "schema_version": "1",
