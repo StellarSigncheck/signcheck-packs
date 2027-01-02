@@ -2,6 +2,7 @@
 """Deterministic verification harness for StellarSigncheck policy packs."""
 
 import argparse
+import hashlib
 import json
 import pathlib
 import subprocess
@@ -24,7 +25,7 @@ def verify_manifest(bin_path: str, repo_root: pathlib.Path):
     )
     manifest_paths = sorted(entry["path"] for entry in manifest["packs"])
     assert disk_packs == manifest_paths, f"manifest mismatch: {disk_packs} != {manifest_paths}"
-    assert len(manifest["packs"]) == 8, f"expected 8 packs, found {len(manifest['packs'])}"
+    assert len(manifest["packs"]) == 10, f"expected 10 packs, found {len(manifest['packs'])}"
 
     for entry in manifest["packs"]:
         pack_path = repo_root / entry["path"]
@@ -144,6 +145,116 @@ def verify_diff_fixtures(bin_path: str, repo_root: pathlib.Path):
     )
 
 
+def verify_soroban_upgrade_pins(bin_path: str, repo_root: pathlib.Path):
+    mainnet_passphrase = "Public Global Stellar Network ; September 2015"
+    testnet_passphrase = "Test SDF Network ; September 2015"
+    mainnet_id = hashlib.sha256(mainnet_passphrase.encode("utf-8")).hexdigest()
+    testnet_id = hashlib.sha256(testnet_passphrase.encode("utf-8")).hexdigest()
+
+    manifest = json.loads((repo_root / "manifest.json").read_text(encoding="utf-8"))
+    by_id = {entry["id"]: entry for entry in manifest["packs"]}
+
+    # Pinned network IDs must match the existing treasury-strict pinned packs.
+    assert by_id["treasury-strict-mainnet"]["expected_network_id"] == mainnet_id
+    assert by_id["treasury-strict-testnet"]["expected_network_id"] == testnet_id
+
+    cases = [
+        ("soroban-upgrade-governed-mainnet", "mainnet", mainnet_id, mainnet_passphrase, "testnet", testnet_passphrase),
+        ("soroban-upgrade-governed-testnet", "testnet", testnet_id, testnet_passphrase, "mainnet", mainnet_passphrase),
+    ]
+
+    for pack_id, alias, expected_nid, passphrase, wrong_alias, wrong_passphrase in cases:
+        policy_path = repo_root / "packs" / pack_id / "policy.toml"
+        file_sha256 = hashlib.sha256(policy_path.read_bytes()).hexdigest()
+        manifest_entry = by_id[pack_id]
+        assert manifest_entry["sha256"] == file_sha256
+
+        rc, out, err = run_cmd([bin_path, "policy", "validate", str(policy_path), "--format", "json"])
+        assert rc == 0, f"policy validate failed for {pack_id}: {err}"
+        data = json.loads(out)
+        assert data["valid"] is True
+        assert data["schema_version"] == "1"
+        assert data["policy_sha256"] == file_sha256
+        assert data["expected_network"] == alias
+        assert data["expected_network_id"] == expected_nid
+        assert data["configured_rule_count"] == manifest_entry["rule_count"] == 10
+
+        rc_e1, exp1, err_e1 = run_cmd([bin_path, "policy", "explain", "--policy", str(policy_path), "--format", "json"])
+        assert rc_e1 == 0, f"policy explain failed for {pack_id}: {err_e1}"
+        rc_e2, exp2, err_e2 = run_cmd([bin_path, "policy", "explain", "--policy", str(policy_path), "--format", "json"])
+        assert rc_e2 == 0 and exp1 == exp2, f"policy explain non-deterministic for {pack_id}: {err_e2}"
+        assert json.loads(exp1)["policy_sha256"] == file_sha256
+        print(f"OK pinned policy validate+explain: {pack_id} (rules=10, network={alias})")
+
+        # Omitted network context fails closed with exit 3 before policy evaluation.
+        rc_omit, out_omit, err_omit = run_check(
+            bin_path,
+            repo_root / "fixtures" / "clean_classic_bounded.xdr.b64",
+            policy_path,
+        )
+        assert rc_omit == 3, f"[{pack_id} omitted network] expected rc=3, got {rc_omit}: {out_omit}"
+        assert "ERR_NETWORK_CONTEXT_REQUIRED" in err_omit, f"[{pack_id} omitted network] stderr={err_omit}"
+
+        # Wrong network blocks with SC-POLICY-001 on clean and attack fixtures alike.
+        assert_case(
+            bin_path, repo_root, f"{pack_id} mismatched --network clean",
+            "clean_classic_bounded.xdr.b64", pack_id, 2, "BLOCK", ["SC-POLICY-001"],
+            extra_args=["--network", wrong_alias],
+        )
+        assert_case(
+            bin_path, repo_root, f"{pack_id} mismatched --network keeps baseline TTL findings",
+            "attack_soroban_ttl_restore.xdr.b64", pack_id, 2, "BLOCK",
+            ["SC-POLICY-001", "SC-SOROBAN-TTL-001", "SC-SOROBAN-TTL-003"],
+            extra_args=["--network", wrong_alias],
+        )
+
+        # Matching --network preserves the network-agnostic baseline results (no SC-POLICY-001 finding).
+        assert_case(
+            bin_path, repo_root, f"{pack_id} matching --network clean",
+            "clean_classic_bounded.xdr.b64", pack_id, 0, "PASS",
+            extra_args=["--network", alias],
+        )
+        pinned_out = assert_case(
+            bin_path, repo_root, f"{pack_id} matching --network TTL attack",
+            "attack_soroban_ttl_restore.xdr.b64", pack_id, 2, "BLOCK",
+            ["SC-SOROBAN-TTL-001", "SC-SOROBAN-TTL-003"],
+            extra_args=["--network", alias],
+        )
+        baseline_out = assert_case(
+            bin_path, repo_root, "unpinned baseline on same network (TTL attack)",
+            "attack_soroban_ttl_restore.xdr.b64", "soroban-upgrade-governed", 2, "BLOCK",
+            ["SC-SOROBAN-TTL-001", "SC-SOROBAN-TTL-003"],
+            extra_args=["--network", alias],
+        )
+        pinned_rules = sorted(f["rule_id"] for f in json.loads(pinned_out)["findings"])
+        baseline_rules = sorted(f["rule_id"] for f in json.loads(baseline_out)["findings"])
+        assert pinned_rules == baseline_rules, f"{pack_id} rule parity mismatch: {pinned_rules} != {baseline_rules}"
+        assert "SC-POLICY-001" not in pinned_rules
+
+        # Edge case: operator supplies --network-passphrase instead of --network alias.
+        assert_case(
+            bin_path, repo_root, f"{pack_id} matching canonical --network-passphrase",
+            "clean_classic_bounded.xdr.b64", pack_id, 0, "PASS",
+            extra_args=["--network-passphrase", passphrase],
+        )
+        assert_case(
+            bin_path, repo_root, f"{pack_id} wrong chain --network-passphrase",
+            "clean_classic_bounded.xdr.b64", pack_id, 2, "BLOCK", ["SC-POLICY-001"],
+            extra_args=["--network-passphrase", wrong_passphrase],
+        )
+        assert_case(
+            bin_path, repo_root, f"{pack_id} custom private --network-passphrase fails closed",
+            "clean_classic_bounded.xdr.b64", pack_id, 2, "BLOCK", ["SC-POLICY-001"],
+            extra_args=["--network-passphrase", "Operator Private Signing Network"],
+        )
+
+    # Network-agnostic baseline pack itself still accepts runs without network context.
+    assert_case(
+        bin_path, repo_root, "unpinned soroban-upgrade-governed still network-agnostic",
+        "clean_classic_bounded.xdr.b64", "soroban-upgrade-governed", 0, "PASS",
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin", required=True, help="Path to stellar-signcheck binary")
@@ -253,7 +364,10 @@ def main():
         "PASS",
     )
 
-    # 10. Offline diff regression fixture pairs (JSON + SARIF 2.1.0)
+    # 10. Network-pinned Protocol 30 Soroban governance packs
+    verify_soroban_upgrade_pins(bin_path, repo_root)
+
+    # 11. Offline diff regression fixture pairs (JSON + SARIF 2.1.0)
     verify_diff_fixtures(bin_path, repo_root)
 
     print("ALL_PACK_VERIFICATION_CHECKS_PASSED")

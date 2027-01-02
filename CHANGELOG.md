@@ -2,6 +2,15 @@
 
 All notable changes to `StellarSigncheck/signcheck-packs` are documented in this file.
 
+## [Unreleased]
+
+### Added
+- `packs/soroban-upgrade-governed-mainnet/policy.toml` and `packs/soroban-upgrade-governed-testnet/policy.toml`: network-pinned variants of `soroban-upgrade-governed` (`expected_network` and `expected_network_id` set, 10 configured rules each).
+- `tests/verify_packs.py` coverage for both variants: `policy validate`, deterministic `policy explain`, omitted-network exit `3` (`ERR_NETWORK_CONTEXT_REQUIRED`), mismatched-network exit `2` (`SC-POLICY-001`), matching-network parity with the unpinned baseline, and `--network-passphrase` matching, wrong-network, and custom-passphrase cases.
+
+### Changed
+- Updated `manifest.json` to index all 10 packs (existing 8 packs and their manifest entries unchanged).
+
 ## [0.3.0] - 2027-01-02
 
 ### Added

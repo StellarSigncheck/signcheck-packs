@@ -1,0 +1,58 @@
+schema_version = "1"
+name = "soroban-upgrade-governed-testnet"
+description = "Protocol 30 Soroban governance baseline pinned to Stellar Testnet."
+expected_network = "testnet"
+expected_network_id = "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472"
+
+# Configure allowed_wasm_hashes and blocked_wasm_hashes under
+# [rules.soroban_contract_wasm] before enforcing contract invocations with
+# --rpc-url. Offline invocations without --rpc-url fail closed (indeterminate).
+
+[rules.classic_account_merge]
+severity = "block"
+
+[rules.classic_max_fee]
+severity = "block"
+max_fee_stroops = 1000000
+
+[rules.classic_time_bounds]
+severity = "block"
+require_time_bounds = true
+disallow_open_max_time = true
+max_validity_window_secs = 86400
+
+[rules.soroban_deployments]
+severity = "block"
+
+[rules.soroban_footprint_writes]
+severity = "block"
+disallow_contract_instance_writes = true
+disallow_contract_code_writes = true
+
+[rules.cap85_external_executables]
+enabled = true
+severity = "block"
+on_indeterminate = "block"
+on_resolved = "allow"
+
+[rules.soroban_resources]
+severity = "block"
+max_resource_fee_stroops = 5000000
+max_instructions = 50000000
+max_read_only_keys = 32
+max_read_write_keys = 16
+
+[rules.soroban_state_lifecycle]
+severity = "block"
+allow_restore_footprint = false
+allow_extend_ttl = true
+# Relative ledger count (~30 days at 5s/ledger).
+max_extend_to_ledgers_ahead = 535680
+
+[rules.soroban_contract_wasm]
+enabled = true
+severity = "block"
+on_indeterminate = "block"
+allow_stellar_asset_contract = true
+allowed_wasm_hashes = []
+blocked_wasm_hashes = []
